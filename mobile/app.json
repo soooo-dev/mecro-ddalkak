@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "매크로 딸깍",
+    "slug": "mecro-ddalkak",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "kr.ddalkak.macro"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#3b5bfd",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "kr.ddalkak.macro"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
