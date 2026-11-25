@@ -32,6 +32,8 @@ export interface MacroVariable {
   name: string;
   label: string;
   defaultValue: string;
+  /** 비밀번호처럼 저장하지 않고 실행 때마다 입력받는 값 */
+  secret?: boolean;
 }
 
 export interface MacroSchedule {
