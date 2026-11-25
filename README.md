@@ -7,7 +7,8 @@
 새 매크로 화면에서 **웹사이트** 또는 **휴대폰 앱**을 고를 수 있어요. 둘 다 같은 서버에 저장되고 같은 목록·상세 화면에서 관리해요.
 
 - 웹사이트: 크롬 확장이 녹화·실행·예약해요 (아래 내용).
-- 휴대폰 앱(안드로이드): PC에서 켜는 **휴대폰 도우미**(`agent/`, Node.js + adb)가 USB로 연결한 휴대폰의 앱 조작을 녹화·실행·예약해요. 웹앱이 `GET /api/agent` 로 zip 을 내려주고, 도우미는 `http://127.0.0.1:17345` 에서 이 웹앱 주소의 요청만 받아요. 자세한 방식과 한계는 [agent/README.md](agent/README.md).
+- 휴대폰 앱(안드로이드), 추천: 휴대폰에 **딸깍 도우미 앱**(`android/`, 접근성 서비스)을 설치하면 휴대폰 안에서 녹화·실행·예약해요. PC 가 필요 없어요. APK 는 GitHub Actions(`.github/workflows/android.yml`)가 빌드해서 [android-latest 릴리스](https://github.com/soooo-dev/mecro-ddalkak/releases/tag/android-latest)에 올려요. 자세한 내용은 [android/README.md](android/README.md).
+- 휴대폰 앱(안드로이드), PC 연결: PC에서 켜는 **휴대폰 도우미**(`agent/`, Node.js + adb)가 USB로 연결한 휴대폰의 앱 조작을 녹화·실행·예약해요. 웹앱이 `GET /api/agent` 로 zip 을 내려주고, 도우미는 `http://127.0.0.1:17345` 에서 이 웹앱 주소의 요청만 받아요. 자세한 방식과 한계는 [agent/README.md](agent/README.md).
 - `mobile/` 의 Expo 앱(매크로 딸깍을 휴대폰 앱으로 쓰는 버전)은 보류 중이라 화면에서 꺼 두었어요.
 
 ## 요구 사항

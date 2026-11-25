@@ -148,7 +148,7 @@ export function normalizeMacroInput(
   return {
     name,
     description: str(r.description, 500),
-    ...(platform === "android" ? { platform } : {}),
+    ...(platform === "android" ? { platform, runner: r.runner === "phone" ? ("phone" as const) : ("pc" as const) } : {}),
     targetUrl,
     steps,
     variables,

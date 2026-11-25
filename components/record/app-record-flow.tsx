@@ -126,6 +126,7 @@ export function AppRecordFlow() {
       const macro = await macrosApi.create({
         name: name.trim(),
         platform: "android",
+        runner: "pc",
         targetUrl: `android-app://${pkg}`,
         steps,
         variables,

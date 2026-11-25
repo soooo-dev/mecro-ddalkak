@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Macro, MacroRun } from "@/lib/types";
 import { extension, onExtensionEvent, type ExtensionEvent } from "@/lib/extension";
 import { agent } from "@/lib/agent";
-import { isAppMacro } from "@/lib/macro/schedule";
+import { isAppMacro, isPhoneMacro } from "@/lib/macro/schedule";
 import type { StepState } from "./step-list";
 
 type Progress = Pick<Extract<ExtensionEvent, { type: "RUN_PROGRESS" }>, "runId" | "status" | "stepIndex" | "message">;
@@ -53,8 +53,9 @@ export function useMacroRun(macro: Macro) {
 
   // 앱 매크로: 도우미에 진행 상황을 물어봅니다 (실행 중일 때 자주, 아닐 때 가끔 — 예약 실행도 보이게).
   const lastSeen = useRef<string>("");
+  const phone = isPhoneMacro(macro);
   useEffect(() => {
-    if (!app) return;
+    if (!app || phone) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
@@ -70,7 +71,7 @@ export function useMacroRun(macro: Macro) {
       alive = false;
       clearTimeout(timer);
     };
-  }, [app, macro.id, apply]);
+  }, [app, phone, macro.id, apply]);
 
   const start = useCallback(
     async (variables: Record<string, string>) => {

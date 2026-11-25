@@ -38,7 +38,7 @@ let agentServer;
 let failed = false;
 try {
   // 1) 도우미가 꺼져 있으면 준비 안내
-  await page.goto(APP + "/macros/new?type=app");
+  await page.goto(APP + "/macros/new?type=app&via=pc");
   await page.getByText("PC에서 휴대폰 도우미를 켜 주세요").waitFor();
   assert.ok(await page.getByRole("link", { name: /휴대폰 도우미 받기/ }).isVisible());
   await shot("app-1-setup");

@@ -7,7 +7,7 @@ import type { Macro, MacroSchedule } from "@/lib/types";
 import { extension, useExtension } from "@/lib/extension";
 import { agent, useAgent } from "@/lib/agent";
 import { macrosApi } from "@/lib/macro/client";
-import { isAppMacro, scheduledItems } from "@/lib/macro/schedule";
+import { isAppMacro, isPhoneMacro, scheduledItems } from "@/lib/macro/schedule";
 import { displayStatus, formatDateTime, hostOf } from "@/lib/format";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,8 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
   const ag = useAgent(4000);
   const [macro, setMacro] = useState(initialMacro);
   const app = isAppMacro(macro);
+  /** 휴대폰 도우미 앱이 직접 실행·예약하는 매크로 */
+  const phone = isPhoneMacro(macro);
   const { states, run, running, start, error: runError } = useMacroRun(macro);
   const [vars, setVars] = useState<Record<string, string>>(() =>
     Object.fromEntries(macro.variables.map((v) => [v.name, v.defaultValue])),
@@ -42,6 +44,10 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
     try {
       const updated = await macrosApi.update(macro.id, { schedule });
       setMacro(updated);
+      if (phone) {
+        setNotice({ tone: "ok", text: "저장했어요. 휴대폰에서 딸깍 도우미 앱을 열면 바로, 아니면 30분 안에 예약이 걸려요." });
+        return;
+      }
       if (app) {
         if (ag.state !== "ready") {
           setNotice({ tone: "ok", text: "저장했어요. 휴대폰 도우미를 켜고 이 페이지를 열면 예약이 걸려요." });
@@ -113,10 +119,12 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
         </div>
         <div className="flex shrink-0 gap-2">
           {!app && <ExportButton macro={macro} onExport={(m) => (window.location.href = macrosApi.scriptUrl(m.id))} />}
-          <Button onClick={() => start(vars)} disabled={running || !runnerReady || missingSecret}>
-            <IconPlay size={14} />
-            {running ? "실행 중…" : "지금 실행"}
-          </Button>
+          {!phone && (
+            <Button onClick={() => start(vars)} disabled={running || !runnerReady || missingSecret}>
+              <IconPlay size={14} />
+              {running ? "실행 중…" : "지금 실행"}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -134,7 +142,13 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
           <Card>
             <CardHeader title="실행" />
             <div className="space-y-4 p-5">
-              {macro.variables.length > 0 && (
+              {phone && (
+                <p className="rounded-xl bg-accent-soft p-3.5 text-sm text-accent">
+                  이 매크로는 휴대폰의 딸깍 도우미 앱에서 실행해요. 앱의 &lsquo;내 앱 매크로&rsquo;에서 실행을 누르면 되고,
+                  비밀번호도 거기서 입력해요. 실행 결과는 여기에도 남아요.
+                </p>
+              )}
+              {!phone && macro.variables.length > 0 && (
                 <div className="space-y-3">
                   {macro.variables.map((v) => (
                     <Field
@@ -159,7 +173,7 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
                   ))}
                 </div>
               )}
-              {app && ag.state === "missing" && (
+              {app && !phone && ag.state === "missing" && (
                 <p className="rounded-xl bg-warning-soft p-3.5 text-sm text-warning">
                   실행하려면 PC에서 휴대폰 도우미를 켜 주세요.{" "}
                   <Link href="/macros/new?type=app" className="underline">
@@ -167,7 +181,7 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
                   </Link>
                 </p>
               )}
-              {app && ag.state === "ready" && !phoneReady && (
+              {app && !phone && ag.state === "ready" && !phoneReady && (
                 <p className="rounded-xl bg-warning-soft p-3.5 text-sm text-warning">
                   휴대폰이 연결돼 있지 않아요. USB로 연결하고 휴대폰에서 &lsquo;USB 디버깅 허용&rsquo;을 눌러 주세요.
                 </p>
@@ -193,7 +207,9 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
               <p className={`px-5 pb-5 text-sm ${notice.tone === "ok" ? "text-success" : "text-danger"}`}>{notice.text}</p>
             )}
             <p className="px-5 pb-5 text-xs text-muted">
-              {app
+              {phone
+                ? "예약 시각에 휴대폰이 켜져 있고 잠금이 풀려 있어야 실행돼요. 비밀번호가 필요하면 휴대폰 앱에서 한 번 실행하며 '이 휴대폰에 저장'을 켜 주세요."
+                : app
                 ? "예약 시각에 PC의 휴대폰 도우미가 켜져 있고 휴대폰이 연결돼 있어야 실행돼요."
                 : "예약 시각에 크롬이 켜져 있어야 실행돼요."}
             </p>

@@ -68,7 +68,7 @@ export function createScheduler({ file = path.join(os.homedir(), ".ddalkak-agent
   function sync(items, serverUrl) {
     const next = {};
     for (const it of items || []) {
-      if (!it?.macro?.id || it.macro.platform !== "android") continue;
+      if (!it?.macro?.id || it.macro.platform !== "android" || it.macro.runner === "phone") continue;
       next[it.macro.id] = {
         macro: it.macro,
         // 변수 값을 안 보냈으면 이전 값(비밀번호 등)을 유지합니다.

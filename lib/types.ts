@@ -48,6 +48,8 @@ export interface Step {
 
 /** web: 웹사이트(크롬 확장), android: 휴대폰 앱(PC 연결 도우미 + ADB) */
 export type MacroPlatform = "web" | "android";
+/** 앱 매크로를 누가 돌리는지: 휴대폰 도우미 앱(phone) 또는 PC 도우미(pc). 없으면 pc */
+export type MacroRunner = "phone" | "pc";
 
 export interface MacroVariable {
   name: string;
@@ -86,6 +88,8 @@ export interface Macro {
   description?: string;
   /** 어디서 도는 매크로인지. 없으면 web */
   platform?: MacroPlatform;
+  /** 앱 매크로를 실행·예약하는 쪽 */
+  runner?: MacroRunner;
   /** 매크로가 시작되는 페이지. 앱 매크로는 android-app://패키지이름 */
   targetUrl: string;
   steps: Step[];
