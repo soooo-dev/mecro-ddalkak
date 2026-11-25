@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 매크로 딸깍
 
-## Getting Started
-
-First, run the development server:
+한 번 해 보이면, 다음부터는 딸깍. 웹페이지 조작을 녹화해 예약 매크로로 만드는 Next.js 웹앱입니다.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 화면
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 경로 | 내용 |
+| --- | --- |
+| `/` | 랜딩 |
+| `/macros` | 내 매크로 목록 |
+| `/macros/new` | 녹화 흐름: 시작 페이지 → 녹화 → 단계 확인·저장 (`?ext=0` 확장 미설치 화면, `?import=1` 녹화 결과 가져오기) |
+| `/macros/[id]` | 매크로 상세: 단계, 실행(변수 입력), 예약 실행, Playwright 내보내기 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 구조
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `app/` 페이지
+- `components/ui/` 공통 컴포넌트 (Button, Card, Badge, Input, Switch)
+- `components/macro/`, `components/record/` 화면별 컴포넌트
+- `lib/types.ts` 공용 데이터 모델
+- `lib/mock-data.ts` 목업 데이터 (`listMacros`, `getMacro`) — 엔진/API 연결 시 교체
+- `components/record/use-mock-extension.ts`, `components/macro/use-mock-run.ts` — 확장 프로그램 연동 목업
+- 색은 `app/globals.css`의 토큰으로만 정의합니다 (라이트/다크 자동).
