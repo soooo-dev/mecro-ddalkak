@@ -34,10 +34,9 @@ try {
   browser = await chromium.launch();
   const page = await browser.newPage();
   await page.goto(APP + "/macros/new");
-  await page.getByText("먼저 녹화 프로그램을 설치해 주세요").waitFor({ timeout: 10000 });
-  await page.getByPlaceholder("https://booking.example.com").fill("https://example.com");
-  assert.equal(await page.getByRole("button", { name: "녹화 시작" }).isDisabled(), true);
-  log("미설치 안내 표시, 녹화 버튼 비활성 OK");
+  await page.getByText("녹화 프로그램을 먼저 설치해 주세요").waitFor({ timeout: 10000 });
+  assert.equal(await page.getByPlaceholder("https://booking.example.com").count(), 0, "설치 전에는 주소 입력 단계가 안 보여야 함");
+  log("미설치면 설치 단계부터 OK");
 
   // 2) zip 받기
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: /확장 프로그램 받기/ }).click()]);
@@ -60,11 +59,10 @@ try {
   });
   const p2 = await ctx.newPage();
   await p2.goto(APP + "/macros/new");
+  // 설치돼 있으면 설치 단계를 건너뛰고 바로 주소 입력
   await p2.getByPlaceholder("https://booking.example.com").fill(APP + "/");
-  await p2.getByRole("button", { name: "녹화 시작" }).waitFor();
-  for (let i = 0; i < 20 && (await p2.getByRole("button", { name: "녹화 시작" }).isDisabled()); i++) await p2.waitForTimeout(250);
-  assert.equal(await p2.getByRole("button", { name: "녹화 시작" }).isDisabled(), false);
-  assert.equal(await p2.getByText("먼저 녹화 프로그램을 설치해 주세요").count(), 0);
+  assert.equal(await p2.getByText("녹화 프로그램을 먼저 설치해 주세요").count(), 0);
+  log("설치돼 있으면 주소 입력 단계로 바로 OK");
   const [rec] = await Promise.all([ctx.waitForEvent("page"), p2.getByRole("button", { name: "녹화 시작" }).click()]);
   await rec.locator("#__ddalkak_overlay").waitFor({ timeout: 15000 });
   log("받은 확장으로 녹화 시작 OK");

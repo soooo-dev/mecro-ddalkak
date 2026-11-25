@@ -7,7 +7,7 @@ import { hostOf } from "@/lib/format";
 import { Button, LinkButton, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
-import { IconCheck, IconDownload, IconPuzzle, IconRecord, IconStop } from "@/components/icons";
+import { IconCheck, IconDownload, IconRecord, IconStop } from "@/components/icons";
 import { StepIcon } from "@/components/macro/step-icon";
 import { useRecorder } from "./use-recorder";
 
@@ -15,9 +15,12 @@ const EXTENSION_DOWNLOAD = "/api/extension";
 import { StepEditor } from "./step-editor";
 
 type Phase = "setup" | "recording" | "review" | "saved";
+/** 화면에 보이는 단계. install/checking 은 확장 상태에서 저절로 정해져요. */
+type ShownPhase = Phase | "install" | "checking";
 
-const STAGES = ["시작 페이지", "녹화", "확인 · 저장"];
-const stageOf = (p: Phase) => (p === "setup" ? 0 : p === "recording" ? 1 : 2);
+const STAGES = ["확장 설치", "시작 페이지", "녹화", "확인 · 저장"];
+const stageOf = (p: ShownPhase) =>
+  p === "install" || p === "checking" ? 0 : p === "setup" ? 1 : p === "recording" ? 2 : 3;
 
 export function RecordFlow() {
   const ext = useRecorder();
@@ -44,7 +47,17 @@ export function RecordFlow() {
   }, [ext.finished]);
 
   // 다른 탭에서 이미 녹화 중이면 녹화 화면을 보여 줍니다.
-  const shownPhase: Phase = phase === "setup" && ext.recordingNow ? "recording" : phase;
+  // 확장이 이미 설치돼 있으면 설치 단계를 건너뛰고, 설치되는 순간 주소 입력으로 넘어가요.
+  const shownPhase: ShownPhase =
+    phase !== "setup"
+      ? phase
+      : ext.recordingNow
+        ? "recording"
+        : ext.installed === null
+          ? "checking"
+          : ext.installed === false
+            ? "install"
+            : "setup";
 
   const validUrl = /^https?:\/\/[^\s/]+/.test(url.trim());
 
@@ -99,13 +112,29 @@ export function RecordFlow() {
 
       {error && <p className="mt-6 rounded-xl bg-danger-soft p-3.5 text-sm text-danger">{error}</p>}
 
+      {shownPhase === "checking" && (
+        <p className="mt-16 flex items-center justify-center gap-2 text-sm text-muted">
+          <span className="size-2 animate-rec rounded-full bg-accent" />
+          녹화 프로그램을 확인하는 중…
+        </p>
+      )}
+
+      {shownPhase === "install" && (
+        <section className="mt-10">
+          <h1 className="text-2xl font-bold tracking-tight">녹화 프로그램을 먼저 설치해 주세요</h1>
+          <p className="mt-1.5 text-sm text-muted">
+            크롬 확장 프로그램이에요. 내 브라우저에서 녹화해서 로그인 정보가 밖으로 나가지 않아요. 한 번만 설치하면 돼요.
+          </p>
+          <ExtensionSetup />
+        </section>
+      )}
+
       {shownPhase === "setup" && (
         <section className="mt-10">
           <h1 className="text-2xl font-bold tracking-tight">어디서 시작할까요?</h1>
           <p className="mt-1.5 text-sm text-muted">
             예약을 시작하는 페이지 주소를 넣고 녹화를 시작하세요. 새 탭이 열리면 평소처럼 예약하면 돼요.
           </p>
-          {ext.installed === false && <ExtensionSetup />}
           {ext.installed && ext.justInstalled && (
             <p className="mt-6 flex items-center gap-2 rounded-xl bg-success-soft p-3.5 text-sm text-success">
               <IconCheck size={16} />
@@ -215,7 +244,8 @@ function Stepper({ current, done }: { current: number; done: boolean }) {
             >
               {complete ? <IconCheck size={13} /> : i + 1}
             </span>
-            <span className={`whitespace-nowrap ${active ? "font-medium" : "text-muted"}`}>{label}</span>
+            {/* 좁은 화면에서는 지금 단계 이름만 보여 줘요 */}
+            <span className={`whitespace-nowrap ${active ? "font-medium" : "hidden text-muted sm:inline"}`}>{label}</span>
             {i < STAGES.length - 1 && <span className="mx-1 h-px flex-1 bg-border" />}
           </li>
         );
@@ -290,23 +320,12 @@ function ExtensionSetup() {
 
   return (
     <Card className="mt-6 p-6">
-      <div className="flex items-start gap-3.5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-warning-soft text-warning">
-          <IconPuzzle size={20} />
-        </span>
-        <div>
-          <h2 className="font-semibold">먼저 녹화 프로그램을 설치해 주세요</h2>
-          <p className="mt-0.5 text-sm text-muted">
-            크롬 확장 프로그램이에요. 내 브라우저에서 녹화해서 로그인 정보가 밖으로 나가지 않아요. 한 번만 설치하면 돼요.
-          </p>
-        </div>
-      </div>
       {!isChromium && (
-        <p className="mt-4 rounded-xl bg-danger-soft p-3 text-sm text-danger">
+        <p className="mb-5 rounded-xl bg-danger-soft p-3 text-sm text-danger">
           지금 브라우저에서는 설치할 수 없어요. 크롬이나 엣지로 이 페이지를 열어 주세요.
         </p>
       )}
-      <ol className="mt-5 space-y-4">
+      <ol className="space-y-4">
         {steps.map((s, i) => (
           <li key={s.title} className="flex gap-3.5">
             <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-semibold">
@@ -322,7 +341,7 @@ function ExtensionSetup() {
       </ol>
       <p className="mt-6 flex items-center gap-2 border-t border-border pt-4 text-sm text-muted">
         <span className="size-2 animate-rec rounded-full bg-accent" />
-        설치를 기다리는 중이에요. 설치되면 자동으로 넘어가요.
+        설치를 기다리는 중이에요. 설치되면 주소 입력 단계로 자동으로 넘어가요.
       </p>
     </Card>
   );
