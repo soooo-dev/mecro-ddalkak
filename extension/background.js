@@ -316,7 +316,26 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 });
 
 chrome.runtime.onStartup.addListener(rescheduleAll);
-chrome.runtime.onInstalled.addListener(rescheduleAll);
+chrome.runtime.onInstalled.addListener(async () => {
+  await rescheduleAll();
+  await injectIntoOpenTabs();
+});
+
+// 설치 직후에는 이미 열려 있는 탭에 content script 가 없어서, 웹앱 탭이 새로고침 없이 확장을 알아보도록 직접 넣어 줍니다.
+async function injectIntoOpenTabs() {
+  const groups = chrome.runtime.getManifest().content_scripts || [];
+  for (const g of groups) {
+    let tabs = [];
+    try {
+      tabs = await chrome.tabs.query({ url: g.matches });
+    } catch {
+      continue;
+    }
+    for (const t of tabs) {
+      chrome.scripting.executeScript({ target: { tabId: t.id }, files: g.js }).catch(() => {});
+    }
+  }
+}
 
 // ---------------- 메시지 처리 ----------------
 async function handleBridge(req, sender) {
