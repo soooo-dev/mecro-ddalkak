@@ -5,22 +5,49 @@ import type { Macro, MacroRun } from "../types";
 import { newId } from "./ids";
 import { normalizeMacroInput } from "./validate";
 
-// v1 저장소: 서버의 JSON 파일 하나. 나중에 DB로 바꿀 때 이 파일만 교체하면 됩니다.
-const DATA_FILE = process.env.MACRO_DATA_FILE || path.join(process.cwd(), "data", "macros.json");
+// 저장소: Redis(Upstash REST) 환경 변수가 있으면 Redis, 없으면 서버의 JSON 파일 하나.
+// Vercel 같은 서버리스에서는 파일이 유지되지 않으니 Upstash Redis 를 연결하세요
+// (Vercel Marketplace 에서 Upstash 를 붙이면 KV_REST_API_URL / KV_REST_API_TOKEN 이 자동으로 들어옵니다).
+const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const REDIS_KEY = process.env.MACRO_REDIS_KEY || "ddalkak:macros";
+const useRedis = Boolean(REDIS_URL && REDIS_TOKEN);
+
+// Redis 없이 Vercel 에서 돌 때는 쓰기 가능한 /tmp 로 대신 씁니다 (임시: 인스턴스가 바뀌면 사라짐).
+const DATA_FILE =
+  process.env.MACRO_DATA_FILE ||
+  (process.env.VERCEL ? path.join("/tmp", "ddalkak", "macros.json") : path.join(process.cwd(), "data", "macros.json"));
 
 let queue: Promise<unknown> = Promise.resolve();
-/** 파일 쓰기를 직렬화해서 동시 요청이 서로 덮어쓰지 않게 합니다. */
+/** 쓰기를 직렬화해서 동시 요청이 서로 덮어쓰지 않게 합니다 (같은 인스턴스 안에서). */
 function serialize<T>(fn: () => Promise<T>): Promise<T> {
   const next = queue.then(fn, fn);
   queue = next.catch(() => undefined);
   return next;
 }
 
+async function redis(command: unknown[]): Promise<unknown> {
+  const res = await fetch(REDIS_URL!.replace(/\/$/, ""), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${REDIS_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify(command),
+    cache: "no-store",
+  });
+  const body = (await res.json().catch(() => ({}))) as { result?: unknown; error?: string };
+  if (!res.ok || body.error) throw new Error(`Redis 오류: ${body.error || res.status}`);
+  return body.result;
+}
+
+function parse(text: string | null | undefined): Macro[] {
+  if (!text) return [];
+  const data = JSON.parse(text);
+  return Array.isArray(data) ? data : [];
+}
+
 async function readAll(): Promise<Macro[]> {
+  if (useRedis) return parse((await redis(["GET", REDIS_KEY])) as string | null);
   try {
-    const text = await fs.readFile(/*turbopackIgnore: true*/ DATA_FILE, "utf8");
-    const data = JSON.parse(text);
-    return Array.isArray(data) ? data : [];
+    return parse(await fs.readFile(/*turbopackIgnore: true*/ DATA_FILE, "utf8"));
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw err;
@@ -28,6 +55,10 @@ async function readAll(): Promise<Macro[]> {
 }
 
 async function writeAll(macros: Macro[]): Promise<void> {
+  if (useRedis) {
+    await redis(["SET", REDIS_KEY, JSON.stringify(macros)]);
+    return;
+  }
   await fs.mkdir(path.dirname(DATA_FILE), { recursive: true });
   const tmp = `${DATA_FILE}.${process.pid}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(macros, null, 2), "utf8");

@@ -44,7 +44,14 @@ zip 은 `GET /api/extension` 이 `extension/` 폴더로 그때그때 만들어�
 
 ## 데이터 저장
 
-v1은 매크로와 실행 기록을 서버의 `data/macros.json` 파일 하나에 저장해요 (`.gitignore` 에 포함). 다른 위치를 쓰려면 `MACRO_DATA_FILE` 환경 변수에 경로를 주세요. 파일 저장이라 Vercel 같은 서버리스에 배포하려면 먼저 DB로 바꿔야 해요. 비밀번호 같은 비밀 변수는 서버에 저장하지 않고 확장에만 보관합니다.
+매크로와 실행 기록은 기본으로 서버의 `data/macros.json` 파일 하나에 저장해요 (`.gitignore` 에 포함). 다른 위치를 쓰려면 `MACRO_DATA_FILE` 환경 변수에 경로를 주세요. 비밀번호 같은 비밀 변수는 서버에 저장하지 않고 확장에만 보관합니다.
+
+### Vercel 배포
+
+1. [vercel.com/new](https://vercel.com/new) 에서 이 저장소를 Import 하고 그대로 Deploy (설정 변경 없음).
+2. 프로젝트의 Storage 탭에서 **Upstash (Redis)** 를 만들어 연결하고 다시 배포하세요. `KV_REST_API_URL` / `KV_REST_API_TOKEN` (또는 `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) 이 있으면 저장소가 자동으로 Redis 로 바뀝니다.
+3. Redis 없이 배포하면 `/tmp` 에 임시 저장돼서 화면은 동작하지만, 서버 인스턴스가 바뀌면 매크로가 사라져요.
+4. 확장 프로그램은 `https://*.vercel.app` 주소를 이미 인식해요. 직접 연결한 도메인을 쓰면 `extension/manifest.json` 의 bridge 주소에 추가해야 해요.
 
 ## 아직 안 되는 것
 
