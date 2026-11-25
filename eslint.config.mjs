@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 모바일 앱은 따로 검사합니다 (mobile/: npx tsc --noEmit)
+    "mobile/**",
   ]),
 ]);
 

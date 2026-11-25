@@ -85,3 +85,9 @@ export const IconVariable = (p: IconProps) => (
 export const IconEdit = (p: IconProps) => (
   <Base {...p}><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></Base>
 );
+export const IconMonitor = (p: IconProps) => (
+  <Base {...p}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></Base>
+);
+export const IconPhone = (p: IconProps) => (
+  <Base {...p}><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></Base>
+);

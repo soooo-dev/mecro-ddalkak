@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
-import { IconArrowRight, IconClock, IconEdit, IconRecord } from "@/components/icons";
+import { IconArrowRight, IconClock, IconEdit, IconMonitor, IconPhone, IconRecord } from "@/components/icons";
 
 const STEPS = [
   {
@@ -45,15 +46,10 @@ export default function LandingPage() {
             운동 수업 예약처럼 매번 반복하는 웹사이트 작업을 녹화해 두세요. 코딩 없이 매크로가 되고, 원하는
             시간에 대신 실행해 드려요.
           </p>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <LinkButton href="/macros/new" size="lg">
-              <IconRecord size={14} className="text-danger-soft" />
-              녹화로 매크로 만들기
-            </LinkButton>
-            <LinkButton href="/macros" size="lg" variant="secondary">
-              내 매크로 보기
-            </LinkButton>
-          </div>
+          <PlatformChoice />
+          <Link href="/macros" className="mt-5 inline-block text-sm text-muted underline-offset-4 hover:text-fg hover:underline">
+            내 매크로 보기
+          </Link>
         </div>
 
         {/* 미리보기 */}
@@ -102,6 +98,47 @@ export default function LandingPage() {
           </LinkButton>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** 처음 화면에서 웹(PC 크롬)과 모바일 앱 중 고르기 */
+function PlatformChoice() {
+  const options = [
+    {
+      href: "/macros/new",
+      icon: IconMonitor,
+      title: "웹으로 쓰기",
+      body: "PC 크롬에서 녹화하고, 정해진 시각에 예약 실행까지",
+      cta: "녹화로 매크로 만들기",
+    },
+    {
+      href: "/app",
+      icon: IconPhone,
+      title: "앱으로 쓰기",
+      body: "휴대폰에서 바로 녹화하고, 누르면 바로 실행",
+      cta: "모바일 앱 받기",
+    },
+  ];
+  return (
+    <div className="mx-auto mt-8 grid max-w-xl gap-3 text-left sm:grid-cols-2">
+      {options.map((o) => (
+        <Link
+          key={o.href}
+          href={o.href}
+          className="group rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-accent focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
+            <o.icon size={20} />
+          </span>
+          <h2 className="mt-4 font-semibold">{o.title}</h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted">{o.body}</p>
+          <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent">
+            {o.cta}
+            <IconArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </Link>
+      ))}
     </div>
   );
 }
