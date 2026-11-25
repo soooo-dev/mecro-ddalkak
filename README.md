@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 매크로 딸깍
 
-## Getting Started
+한 번 해 보이면, 다음부터는 딸깍. 웹페이지 조작을 녹화해 예약 매크로로 만드는 Next.js 웹앱입니다.
 
-First, run the development server:
+## 실행
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev   # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+녹화와 실행은 크롬 확장 프로그램이 내 브라우저에서 합니다. 그래서 로그인된 상태 그대로 예약할 수 있어요.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. 크롬에서 `chrome://extensions` 열기 → 오른쪽 위 **개발자 모드** 켜기
+2. **압축해제된 확장 프로그램 로드** → 이 저장소의 `extension/` 폴더 선택
+3. http://localhost:3000/macros/new 에서 시작 페이지 주소를 넣고 **녹화 시작**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+웹앱을 `localhost`, `127.0.0.1`, `*.vercel.app` 이 아닌 주소에 띄우면 `extension/manifest.json` 의 `bridge.js` matches 에 그 주소를 추가하세요.
 
-## Learn More
+## 동작 방식
 
-To learn more about Next.js, take a look at the following resources:
+| 단계 | 하는 일 |
+| --- | --- |
+| 녹화 | 새 탭에서 사용자가 직접 한 클릭·입력·목록 선택·Enter 를 단계로 기록 (`extension/recorder.js`). 요소마다 선택자 후보를 여러 개 저장해서 사이트가 조금 바뀌어도 찾아요 (`extension/selector.js`). 비밀번호 값은 저장하지 않고 변수로 바꿔요. |
+| 확인·저장 | 단계 이름/값 수정, 삭제, 매번 바뀌는 값은 변수로 지정 후 저장 (`POST /api/macros`) |
+| 실행 | 확장이 새 탭을 열어 단계를 차례로 실행하고, 진행 상황을 웹앱에 실시간으로 보내요 (`extension/player.js`, `background.js`). 결과는 `POST /api/macros/[id]/runs` 로 기록돼요. |
+| 예약 실행 | 한 번 / 매일 / 매주 요일·시각. 확장의 `chrome.alarms` 로 실행하니 그 시각에 크롬이 켜져 있어야 해요. |
+| 내보내기 | `GET /api/macros/[id]/script` 로 단독 실행되는 Playwright 스크립트(.mjs)를 받아요. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 구조
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `app/` 페이지, `app/api/macros/` API
+- `components/ui/` 공통 컴포넌트, `components/macro/`, `components/record/` 화면별 컴포넌트
+- `lib/types.ts` 공용 데이터 모델
+- `lib/extension.ts` 웹앱 ↔ 확장 통신 (`window.postMessage` ↔ `extension/bridge.js`)
+- `lib/macro/` 저장소(`store.ts`, v1은 `data/macros.json` 파일), 입력 검증, Playwright 내보내기
+- `extension/` 크롬 확장 (Manifest V3, 빌드 없이 바로 로드)
+- 색은 `app/globals.css`의 토큰으로만 정의합니다 (라이트/다크 자동).
 
-## Deploy on Vercel
+## 테스트
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run test:e2e
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+확장을 띄운 헤드리스 Chromium 과 가짜 필라테스 예약 사이트로 녹화 → 저장 → 실행 → 실패 보고 → 예약 실행 → 내보낸 스크립트 실행까지 확인해요 (약 2분).

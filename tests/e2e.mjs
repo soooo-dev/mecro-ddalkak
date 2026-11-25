@@ -21,6 +21,7 @@ const app = spawn("npx", ["next", "start", "-p", "3123"], {
   cwd: ROOT,
   env: { ...process.env, MACRO_DATA_FILE: path.join(tmp, "macros.json") },
   stdio: ["ignore", "pipe", "inherit"],
+  detached: true, // 끝날 때 next 서버까지 프로세스 그룹째 종료
 });
 for (let i = 0; i < 60; i++) {
   try {
@@ -86,28 +87,35 @@ try {
 
   // 2) 검토 & 저장
   await appPage.getByRole("button", { name: "매크로 저장" }).waitFor({ timeout: 10000 });
-  const labels = await appPage.getByLabel("단계 이름").evaluateAll((els) => els.map((e) => e.value));
+  const labels = await appPage.getByLabel(/단계 이름$/).evaluateAll((els) => els.map((e) => e.value));
   log("기록된 단계:", labels);
   assert.deepEqual(labels.length, 7, "7단계여야 함: 열기, 링크, 선택, 날짜, 이름, 동의, 예약하기");
-  // 날짜 입력을 변수로 지정하고 값 바꾸기
-  appPage.once("dialog", (d) => d.accept("날짜"));
-  await appPage.getByRole("button", { name: "변수로 지정" }).nth(1).click();
+  // 날짜 입력(4단계)을 변수로 지정. 값이 있는 단계: 열기, 선택, 날짜, 이름 → 세 번째
+  await appPage.getByTitle("변수로 지정").nth(2).click();
+  await appPage.getByLabel("변수 이름").fill("날짜");
   await appPage.getByLabel("매크로 이름").fill("리포머 예약");
   await appPage.getByRole("button", { name: "매크로 저장" }).click();
+  await appPage.getByRole("link", { name: "예약 실행 설정하기" }).click();
   await appPage.waitForURL(/\/macros\/mc_/);
   const macroId = appPage.url().split("/").pop();
-  const saved = (await (await fetch(`${APP}/api/macros/${macroId}`)).json()).macro;
-  assert.equal(saved.steps.find((s) => s.variable === "날짜")?.value, "2026-12-01");
-  assert.deepEqual(saved.variables.map((v) => v.name), ["날짜"]);
+  const getMacro = async () => (await (await fetch(`${APP}/api/macros/${macroId}`)).json()).macro;
+  const saved = await getMacro();
+  const dateStep = saved.steps.find((s) => s.variable);
+  assert.equal(dateStep?.value, "2026-12-01");
+  assert.deepEqual(saved.variables.map((v) => v.label), ["날짜"]);
   log("저장됨", macroId, saved.steps.map((s) => `${s.type}:${s.selector}`));
 
   // 3) 실행 (변수 값 바꿔서)
   site.bookings.length = 0;
-  await appPage.getByRole("textbox", { name: "날짜" }).fill("2026-12-08");
-  const [runTab] = await Promise.all([ctx.waitForEvent("page"), appPage.getByRole("button", { name: "▶ 지금 실행" }).click()]);
-  await appPage.getByText("완료했어요").waitFor({ timeout: 30000 });
+  await appPage.locator(`#var-${dateStep.variable}`).fill("2026-12-08");
+  const [runTab] = await Promise.all([ctx.waitForEvent("page"), appPage.getByRole("button", { name: "지금 실행" }).click()]);
+  await appPage.getByText("마지막 실행 성공").waitFor({ timeout: 30000 });
   assert.match(await runTab.locator("#result").innerText(), /예약 완료: reformer-7 \/ 2026-12-08 \/ 범수/);
-  const afterRun = (await (await fetch(`${APP}/api/macros/${macroId}`)).json()).macro;
+  let afterRun;
+  for (let i = 0; i < 20 && afterRun?.lastRun?.status !== "success"; i++) {
+    afterRun = await getMacro();
+    await new Promise((r) => setTimeout(r, 200));
+  }
   assert.equal(afterRun.lastRun.status, "success");
   log("실행 성공, 결과 기록됨");
   await runTab.close();
@@ -122,18 +130,19 @@ try {
   log("실패 단계 보고 OK");
   for (const p of ctx.pages()) if (p !== appPage) await p.close();
 
-  // 5) 예약 실행: 25초 뒤 한 번
+  // 5) 예약 실행: 다음 분 정각 (10~70초 뒤) 한 번
   site.bookings.length = 0;
   await appPage.reload();
-  const at = new Date(Date.now() + 25000);
+  const at = new Date(Math.floor((Date.now() + 70000) / 60000) * 60000);
   const pad = (n) => String(n).padStart(2, "0");
-  await appPage.getByRole("combobox", { name: "반복" }).selectOption("once");
+  await appPage.getByRole("switch", { name: "예약 실행" }).click();
+  await appPage.getByRole("button", { name: "한 번", exact: true }).click();
   await appPage.locator('input[type="date"]').fill(`${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`);
-  await appPage.locator('input[type="time"]').fill(`${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`);
-  await appPage.getByRole("button", { name: "예약 저장" }).click();
+  await appPage.locator('input[type="time"]').fill(`${pad(at.getHours())}:${pad(at.getMinutes())}`);
+  await appPage.getByRole("button", { name: "저장", exact: true }).click();
   await appPage.getByText("다음 실행").waitFor();
   log("예약됨:", await appPage.getByText("다음 실행").innerText());
-  const deadline = Date.now() + 60000;
+  const deadline = Date.now() + 100000;
   while (site.bookings.length === 0 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 1000));
   assert.equal(site.bookings.length, 1, "예약 시간에 실행되어야 함");
   log("예약 실행 OK", site.bookings[0]);
@@ -158,7 +167,9 @@ try {
   for (const p of ctx.pages()) await p.screenshot({ path: path.join(tmp, `fail-${Math.random().toString(36).slice(2, 6)}.png`) }).catch(() => {});
   console.error("스크린샷:", tmp);
 } finally {
-  app.kill();
+  try {
+    process.kill(-app.pid);
+  } catch {}
   await Promise.race([ctx.close(), new Promise((r) => setTimeout(r, 5000))]);
   site.server.close();
   process.exit(failed ? 1 : 0);
