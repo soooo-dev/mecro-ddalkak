@@ -26,6 +26,9 @@ function stepCode(step: Step, i: number): string {
         : `${head}  await page.keyboard.press(${q(step.value || "Enter")});\n`;
     case "wait":
       return `${head}  await page.waitForTimeout(${step.waitMs ?? 1000});\n`;
+    default:
+      // 앱 매크로 단계는 브라우저 스크립트로 옮길 수 없어요.
+      return `${head}  // (앱 매크로 단계라 건너뜀)\n`;
   }
 }
 

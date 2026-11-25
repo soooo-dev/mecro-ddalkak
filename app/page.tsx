@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
-import { IconArrowRight, IconClock, IconEdit, IconMonitor, IconPhone, IconRecord } from "@/components/icons";
+import { IconArrowRight, IconClock, IconEdit, IconRecord } from "@/components/icons";
 
 const STEPS = [
   {
@@ -46,10 +45,18 @@ export default function LandingPage() {
             운동 수업 예약처럼 매번 반복하는 웹사이트 작업을 녹화해 두세요. 코딩 없이 매크로가 되고, 원하는
             시간에 대신 실행해 드려요.
           </p>
+          {/* 모바일 앱(매크로 딸깍 앱) 버전은 보류: 웹/앱 선택 대신 원래 버튼을 씁니다.
           <PlatformChoice />
-          <Link href="/macros" className="mt-5 inline-block text-sm text-muted underline-offset-4 hover:text-fg hover:underline">
-            내 매크로 보기
-          </Link>
+          */}
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <LinkButton href="/macros/new" size="lg">
+              <IconRecord size={14} className="text-danger-soft" />
+              녹화로 매크로 만들기
+            </LinkButton>
+            <LinkButton href="/macros" size="lg" variant="secondary">
+              내 매크로 보기
+            </LinkButton>
+          </div>
         </div>
 
         {/* 미리보기 */}
@@ -102,7 +109,8 @@ export default function LandingPage() {
   );
 }
 
-/** 처음 화면에서 웹(PC 크롬)과 모바일 앱 중 고르기 */
+/* 모바일 앱 버전 보류 중 (mobile/, app/_mobile-app). 다시 켤 때 주석을 풀어 주세요.
+// 처음 화면에서 웹(PC 크롬)과 모바일 앱 중 고르기
 function PlatformChoice() {
   const options = [
     {
@@ -142,6 +150,7 @@ function PlatformChoice() {
     </div>
   );
 }
+*/
 
 function HeroPreview() {
   const rows = [

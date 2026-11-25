@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:e2e": "next build && node tests/e2e.mjs && node tests/e2e-install.mjs",
+    "test:e2e": "next build && node tests/e2e.mjs && node tests/e2e-install.mjs && node tests/e2e-app.mjs",
+    "test:agent": "node tests/agent.mjs",
     "test:mobile": "node tests/mobile-inject.mjs"
   },
   "dependencies": {

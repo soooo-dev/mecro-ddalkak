@@ -91,3 +91,12 @@ export const IconMonitor = (p: IconProps) => (
 export const IconPhone = (p: IconProps) => (
   <Base {...p}><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></Base>
 );
+export const IconTouch = (p: IconProps) => (
+  <Base {...p}><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2l-2.8-3.7a1.5 1.5 0 0 1 2.3-1.9L9 15" /></Base>
+);
+export const IconSwipe = (p: IconProps) => (
+  <Base {...p}><path d="M12 20V4M7 9l5-5 5 5" /></Base>
+);
+export const IconUsb = (p: IconProps) => (
+  <Base {...p}><path d="M12 3v14M9 6l3-3 3 3M7 11v2a2 2 0 0 0 2 2h3m5-6v2a2 2 0 0 1-2 2h-3" /><circle cx="12" cy="19" r="2" /></Base>
+);
