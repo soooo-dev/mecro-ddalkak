@@ -7,7 +7,19 @@ export type StepType =
   | "type" // 입력란에 텍스트 입력
   | "select" // 드롭다운 선택
   | "press" // 키 입력 (Enter 등)
-  | "wait"; // 대기
+  | "wait" // 대기
+  // ---- 휴대폰 앱(안드로이드) 매크로 ----
+  | "launch" // 앱 열기 (value: 패키지 이름)
+  | "tap" // 화면 누르기
+  | "longpress" // 길게 누르기
+  | "swipe" // 밀기 (point → to)
+  | "back"; // 뒤로 가기 버튼
+
+/** 화면 위치. 화면 크기에 대한 비율(0~1)이라 해상도가 달라도 같은 자리를 가리켜요. */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
 
 export interface Step {
   id: string;
@@ -26,7 +38,16 @@ export interface Step {
   waitMs?: number;
   /** 녹화될 때의 페이지 URL */
   pageUrl?: string;
+  /** 앱 매크로: 누른 위치. 선택자로 요소를 못 찾는 앱(게임 엔진, 그림으로 된 화면)에서 씁니다. */
+  point?: ScreenPoint;
+  /** 앱 매크로 swipe: 끝 위치 */
+  to?: ScreenPoint;
+  /** 앱 매크로 swipe/longpress: 누르고 있는 시간(ms) */
+  durationMs?: number;
 }
+
+/** web: 웹사이트(크롬 확장), android: 휴대폰 앱(PC 연결 도우미 + ADB) */
+export type MacroPlatform = "web" | "android";
 
 export interface MacroVariable {
   name: string;
@@ -63,7 +84,9 @@ export interface Macro {
   id: string;
   name: string;
   description?: string;
-  /** 매크로가 시작되는 페이지 */
+  /** 어디서 도는 매크로인지. 없으면 web */
+  platform?: MacroPlatform;
+  /** 매크로가 시작되는 페이지. 앱 매크로는 android-app://패키지이름 */
   targetUrl: string;
   steps: Step[];
   variables: MacroVariable[];

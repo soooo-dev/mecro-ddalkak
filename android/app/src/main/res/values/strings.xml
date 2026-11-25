@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">딸깍 도우미</string>
+    <string name="service_name">매크로 딸깍 도우미</string>
+    <string name="service_description">녹화를 켰을 때만 다른 앱에서 누른 버튼과 입력한 글자를 단계로 기록하고, 매크로를 실행할 때 그 단계를 대신 눌러 줘요. 비밀번호는 기록하지 않아요. 기록한 단계는 내가 정한 매크로 딸깍 웹앱 주소로만 보내요.</string>
+</resources>
