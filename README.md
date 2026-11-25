@@ -16,11 +16,11 @@ npm run dev   # http://localhost:3000
 
 녹화와 실행은 크롬 확장 프로그램이 내 브라우저에서 합니다. 그래서 로그인된 상태 그대로 예약할 수 있어요.
 
-1. 크롬에서 `chrome://extensions` 열기 → 오른쪽 위 **개발자 모드** 켜기
-2. **압축해제된 확장 프로그램 로드** → 이 저장소의 `extension/` 폴더 선택
-3. http://localhost:3000/macros/new 에서 시작 페이지 주소를 넣고 **녹화 시작**
+1. http://localhost:3000/macros/new 를 열면 확장이 없을 때 설치 안내가 떠요. **확장 프로그램 받기 (.zip)** 로 받아 압축을 풀어요.
+2. 크롬에서 `chrome://extensions` 열기 → 오른쪽 위 **개발자 모드** 켜기 → **압축해제된 확장 프로그램 로드** → `ddalkak-extension` 폴더 선택
+3. 설치되면 녹화 화면이 새로고침 없이 알아보고 **녹화 시작** 버튼이 켜져요.
 
-웹앱을 `localhost`, `127.0.0.1`, `*.vercel.app` 이 아닌 주소에 띄우면 `extension/manifest.json` 의 `bridge.js` matches 에 그 주소를 추가하세요.
+zip 은 `GET /api/extension` 이 `extension/` 폴더로 그때그때 만들어요. 받는 웹앱 주소를 manifest 의 `bridge.js` 대상에 자동으로 넣어 주니, 어느 주소에 배포해도 따로 고칠 필요가 없어요. (개발 중에는 저장소의 `extension/` 폴더를 바로 불러와도 돼요.)
 
 ## 동작 방식
 

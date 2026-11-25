@@ -7,17 +7,17 @@ import { hostOf } from "@/lib/format";
 import { Button, LinkButton, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
-import { IconCheck, IconPuzzle, IconRecord, IconStop } from "@/components/icons";
+import { IconCheck, IconDownload, IconPuzzle, IconRecord, IconStop } from "@/components/icons";
 import { StepIcon } from "@/components/macro/step-icon";
 import { useRecorder } from "./use-recorder";
 
-const EXTENSION_URL = "https://github.com/soooo-dev/mecro-ddalkak/tree/main/extension";
+const EXTENSION_DOWNLOAD = "/api/extension";
 import { StepEditor } from "./step-editor";
 
-type Phase = "setup" | "install" | "recording" | "review" | "saved";
+type Phase = "setup" | "recording" | "review" | "saved";
 
 const STAGES = ["시작 페이지", "녹화", "확인 · 저장"];
-const stageOf = (p: Phase) => (p === "setup" || p === "install" ? 0 : p === "recording" ? 1 : 2);
+const stageOf = (p: Phase) => (p === "setup" ? 0 : p === "recording" ? 1 : 2);
 
 export function RecordFlow() {
   const ext = useRecorder();
@@ -50,7 +50,6 @@ export function RecordFlow() {
 
   async function begin() {
     setError(null);
-    if (ext.installed === false && !(await ext.recheck())) return setPhase("install");
     try {
       await ext.startRecording(url.trim());
       setPhase("recording");
@@ -106,6 +105,13 @@ export function RecordFlow() {
           <p className="mt-1.5 text-sm text-muted">
             예약을 시작하는 페이지 주소를 넣고 녹화를 시작하세요. 새 탭이 열리면 평소처럼 예약하면 돼요.
           </p>
+          {ext.installed === false && <ExtensionSetup />}
+          {ext.installed && ext.justInstalled && (
+            <p className="mt-6 flex items-center gap-2 rounded-xl bg-success-soft p-3.5 text-sm text-success">
+              <IconCheck size={16} />
+              녹화 프로그램이 연결됐어요. 이제 녹화를 시작할 수 있어요.
+            </p>
+          )}
           <Card className="mt-6 space-y-5 p-6">
             <Field label="시작 페이지 주소" htmlFor="url" hint="로그인 페이지나 예약 페이지 주소를 넣어 주세요">
               <Input
@@ -128,7 +134,7 @@ export function RecordFlow() {
             </Field>
             <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
               <p className="text-xs text-muted">비밀번호는 내 브라우저에만 저장돼요.</p>
-              <Button variant="record" size="lg" disabled={!validUrl || ext.installed === null} onClick={begin}>
+              <Button variant="record" size="lg" disabled={!validUrl || ext.installed !== true} onClick={begin}>
                 <IconRecord size={12} />
                 녹화 시작
               </Button>
@@ -136,16 +142,6 @@ export function RecordFlow() {
           </Card>
           <Tips />
         </section>
-      )}
-
-      {shownPhase === "install" && (
-        <InstallGuide
-          onRecheck={async () => {
-            if (await ext.recheck()) setPhase("setup");
-            else setError("아직 확장 프로그램을 찾지 못했어요. 설치 후 이 페이지를 새로고침해 보세요.");
-          }}
-          onBack={() => setPhase("setup")}
-        />
       )}
 
       {shownPhase === "recording" && (
@@ -246,48 +242,89 @@ function Tips() {
   );
 }
 
-function InstallGuide({ onRecheck, onBack }: { onRecheck: () => void; onBack: () => void }) {
+/** 녹화 준비 화면 위에 뜨는 확장 프로그램 설치 안내. 설치되면 자동으로 사라져요. */
+function ExtensionSetup() {
+  const [downloaded, setDownloaded] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const isChromium = typeof navigator !== "undefined" && /Chrome|Chromium|Edg\//.test(navigator.userAgent);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText("chrome://extensions");
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
   const steps = [
-    { title: "확장 프로그램 받기", body: "저장소의 extension 폴더를 내려받아요. (웹 스토어 등록 전까지 임시 방법이에요)" },
-    { title: "크롬에 불러오기", body: "chrome://extensions 에서 '개발자 모드'를 켜고 '압축해제된 확장 프로그램 로드'로 extension 폴더를 골라요." },
-    { title: "이 페이지 새로고침", body: "새로고침한 뒤 아래 버튼을 누르면 바로 녹화를 시작할 수 있어요." },
+    {
+      title: "녹화 프로그램 받기",
+      body: "받은 zip 파일의 압축을 풀어 주세요. ddalkak-extension 폴더가 생겨요.",
+      action: (
+        <a
+          href={EXTENSION_DOWNLOAD}
+          download
+          onClick={() => setDownloaded(true)}
+          className={buttonClass(downloaded ? "secondary" : "primary", "sm", "mt-2.5")}
+        >
+          <IconDownload size={15} />
+          {downloaded ? "다시 받기" : "확장 프로그램 받기 (.zip)"}
+        </a>
+      ),
+    },
+    {
+      title: "크롬 확장 프로그램 화면 열기",
+      body: "새 탭 주소창에 아래 주소를 붙여 넣고, 오른쪽 위 '개발자 모드'를 켜 주세요.",
+      action: (
+        <button type="button" onClick={copy} className={buttonClass("secondary", "sm", "mt-2.5 font-mono")}>
+          chrome://extensions
+          <span className="font-sans text-xs text-muted">{copied ? "복사됨" : "복사"}</span>
+        </button>
+      ),
+    },
+    {
+      title: "폴더 불러오기",
+      body: "'압축해제된 확장 프로그램을 로드합니다'를 누르고 ddalkak-extension 폴더를 골라 주세요.",
+    },
   ];
+
   return (
-    <section className="mt-10">
-      <Card className="p-6 sm:p-8">
-        <span className="grid size-12 place-items-center rounded-xl bg-warning-soft text-warning">
-          <IconPuzzle size={22} />
+    <Card className="mt-6 p-6">
+      <div className="flex items-start gap-3.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-warning-soft text-warning">
+          <IconPuzzle size={20} />
         </span>
-        <h1 className="mt-5 text-xl font-bold tracking-tight">녹화하려면 확장 프로그램이 필요해요</h1>
-        <p className="mt-1.5 text-sm text-muted">
-          내 브라우저에서 녹화하기 때문에 로그인 정보가 외부로 나가지 않아요. 한 번만 설치하면 돼요.
-        </p>
-        <ol className="mt-6 space-y-4">
-          {steps.map((s, i) => (
-            <li key={s.title} className="flex gap-3.5">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-semibold">
-                {i + 1}
-              </span>
-              <div>
-                <p className="text-sm font-medium">{s.title}</p>
-                <p className="mt-0.5 text-sm text-muted">{s.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="ghost" onClick={onBack}>
-            돌아가기
-          </Button>
-          <Button variant="secondary" onClick={onRecheck}>
-            설치했어요
-          </Button>
-          <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className={buttonClass("primary")}>
-            확장 프로그램 받기
-          </a>
+        <div>
+          <h2 className="font-semibold">먼저 녹화 프로그램을 설치해 주세요</h2>
+          <p className="mt-0.5 text-sm text-muted">
+            크롬 확장 프로그램이에요. 내 브라우저에서 녹화해서 로그인 정보가 밖으로 나가지 않아요. 한 번만 설치하면 돼요.
+          </p>
         </div>
-      </Card>
-    </section>
+      </div>
+      {!isChromium && (
+        <p className="mt-4 rounded-xl bg-danger-soft p-3 text-sm text-danger">
+          지금 브라우저에서는 설치할 수 없어요. 크롬이나 엣지로 이 페이지를 열어 주세요.
+        </p>
+      )}
+      <ol className="mt-5 space-y-4">
+        {steps.map((s, i) => (
+          <li key={s.title} className="flex gap-3.5">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-semibold">
+              {i === 0 && downloaded ? <IconCheck size={14} /> : i + 1}
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium">{s.title}</p>
+              <p className="mt-0.5 text-sm text-muted">{s.body}</p>
+              {s.action}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-6 flex items-center gap-2 border-t border-border pt-4 text-sm text-muted">
+        <span className="size-2 animate-rec rounded-full bg-accent" />
+        설치를 기다리는 중이에요. 설치되면 자동으로 넘어가요.
+      </p>
+    </Card>
   );
 }
 
