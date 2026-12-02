@@ -1,15 +1,7 @@
 import type { Macro, MacroSchedule, MacroVariable, Step, StepType } from "../types";
 import { newId } from "./ids";
 
-const STEP_TYPES: StepType[] = ["navigate", "click", "type", "select", "press", "wait", "launch", "tap", "longpress", "swipe", "back"];
-
-function point(v: unknown): { x: number; y: number } | undefined {
-  if (!v || typeof v !== "object") return undefined;
-  const { x, y } = v as Record<string, unknown>;
-  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
-  const c = (n: number) => Math.round(Math.max(0, Math.min(1, n)) * 10000) / 10000;
-  return { x: c(x), y: c(y) };
-}
+const STEP_TYPES: StepType[] = ["navigate", "click", "type", "select", "press", "wait"];
 
 export class ValidationError extends Error {}
 
@@ -45,28 +37,12 @@ export function normalizeStep(raw: unknown): Step {
   }
   const pageUrl = str(r.pageUrl);
   if (pageUrl) step.pageUrl = pageUrl;
-  const p = point(r.point);
-  if (p) step.point = p;
-  const to = point(r.to);
-  if (to) step.to = to;
-  if (typeof r.durationMs === "number" && Number.isFinite(r.durationMs)) {
-    step.durationMs = Math.max(0, Math.min(Math.round(r.durationMs), 10000));
-  }
 
   if ((type === "click" || type === "type" || type === "select") && !step.selector) {
     throw new ValidationError(`'${step.label}' 단계에 선택자가 없어요.`);
   }
   if (type === "navigate" && !step.value) {
     throw new ValidationError("이동 단계에 URL이 없어요.");
-  }
-  if ((type === "tap" || type === "longpress") && !step.selector && !step.point) {
-    throw new ValidationError(`'${step.label}' 단계에 누를 곳이 없어요.`);
-  }
-  if (type === "swipe" && (!step.point || !step.to)) {
-    throw new ValidationError(`'${step.label}' 단계에 밀 방향이 없어요.`);
-  }
-  if (type === "launch" && !step.value) {
-    throw new ValidationError("앱 열기 단계에 앱 이름(패키지)이 없어요.");
   }
   return step;
 }
@@ -125,16 +101,8 @@ export function normalizeMacroInput(
   if (!name) throw new ValidationError("매크로 이름을 입력해 주세요.");
   const steps = Array.isArray(r.steps) ? r.steps.map(normalizeStep) : [];
   if (steps.length > 500) throw new ValidationError("단계가 너무 많아요 (최대 500개).");
-  const platform = r.platform === "android" ? "android" : "web";
-  let targetUrl = str(r.targetUrl)?.trim() || "";
-  if (platform === "android") {
-    const pkg = targetUrl.replace(/^android-app:\/\//, "") || steps.find((s) => s.type === "launch")?.value || "";
-    if (!/^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/.test(pkg)) throw new ValidationError("앱 패키지 이름이 올바르지 않아요.");
-    targetUrl = `android-app://${pkg}`;
-  } else {
-    targetUrl ||= steps.find((s) => s.type === "navigate")?.value || "";
-    if (targetUrl && !/^https?:\/\//i.test(targetUrl)) targetUrl = `https://${targetUrl}`;
-  }
+  let targetUrl = str(r.targetUrl)?.trim() || steps.find((s) => s.type === "navigate")?.value || "";
+  if (targetUrl && !/^https?:\/\//i.test(targetUrl)) targetUrl = `https://${targetUrl}`;
   if (!targetUrl) throw new ValidationError("시작 페이지 URL이 필요해요.");
   const variables = normalizeVariables(r.variables);
   const varNames = new Set(variables.map((v) => v.name));
@@ -148,7 +116,6 @@ export function normalizeMacroInput(
   return {
     name,
     description: str(r.description, 500),
-    ...(platform === "android" ? { platform, runner: r.runner === "phone" ? ("phone" as const) : ("pc" as const) } : {}),
     targetUrl,
     steps,
     variables,

@@ -50,11 +50,6 @@ export const STEP_TYPE_LABEL: Record<StepType, string> = {
   select: "선택",
   press: "키",
   wait: "대기",
-  launch: "앱 열기",
-  tap: "누르기",
-  longpress: "길게",
-  swipe: "밀기",
-  back: "뒤로",
 };
 
 /** 화면에 보여 줄 상태: 엔진 상태 + 예약 여부를 합친 값 */

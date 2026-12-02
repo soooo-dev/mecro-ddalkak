@@ -8,8 +8,6 @@ export type StepState = "idle" | "active" | "done" | "failed";
 /** 단계 값 요약 (비밀번호 등은 가림) */
 export function stepValue(step: Step): string | undefined {
   if (step.type === "wait") return step.waitMs ? `${(step.waitMs / 1000).toFixed(1)}초` : undefined;
-  if (step.type === "launch") return step.value;
-  if ((step.type === "tap" || step.type === "longpress") && !step.selector && step.point) return "위치로 누르기";
   if (!step.value) return undefined;
   if (/비밀번호|password/i.test(step.label + (step.selector ?? ""))) return "••••••••";
   return step.value;
