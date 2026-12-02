@@ -1,5 +1,5 @@
 import type { StepType } from "@/lib/types";
-import { IconArrowLeft, IconCommand, IconCursor, IconGlobe, IconHourglass, IconKeyboard, IconList, IconPhone, IconSwipe, IconTouch } from "@/components/icons";
+import { IconCommand, IconCursor, IconGlobe, IconHourglass, IconKeyboard, IconList } from "@/components/icons";
 
 const MAP = {
   navigate: IconGlobe,
@@ -8,11 +8,6 @@ const MAP = {
   select: IconList,
   press: IconCommand,
   wait: IconHourglass,
-  launch: IconPhone,
-  tap: IconTouch,
-  longpress: IconTouch,
-  swipe: IconSwipe,
-  back: IconArrowLeft,
 } as const;
 
 export function StepIcon({ type, size = 16 }: { type: StepType; size?: number }) {

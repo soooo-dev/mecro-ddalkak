@@ -2,15 +2,6 @@
 
 한 번 해 보이면, 다음부터는 딸깍. 웹페이지 조작을 녹화해 예약 매크로로 만드는 Next.js 웹앱입니다.
 
-## 웹사이트 매크로와 휴대폰 앱 매크로
-
-새 매크로 화면에서 **웹사이트** 또는 **휴대폰 앱**을 고를 수 있어요. 둘 다 같은 서버에 저장되고 같은 목록·상세 화면에서 관리해요.
-
-- 웹사이트: 크롬 확장이 녹화·실행·예약해요 (아래 내용).
-- 휴대폰 앱(안드로이드), 추천: 휴대폰에 **딸깍 도우미 앱**(`android/`, 접근성 서비스)을 설치하면 휴대폰 안에서 녹화·실행·예약해요. PC 가 필요 없어요. APK 는 GitHub Actions(`.github/workflows/android.yml`)가 빌드해서 [android-latest 릴리스](https://github.com/soooo-dev/mecro-ddalkak/releases/tag/android-latest)에 올려요. 자세한 내용은 [android/README.md](android/README.md).
-- 휴대폰 앱(안드로이드), PC 연결: PC에서 켜는 **휴대폰 도우미**(`agent/`, Node.js + adb)가 USB로 연결한 휴대폰의 앱 조작을 녹화·실행·예약해요. 웹앱이 `GET /api/agent` 로 zip 을 내려주고, 도우미는 `http://127.0.0.1:17345` 에서 이 웹앱 주소의 요청만 받아요. 자세한 방식과 한계는 [agent/README.md](agent/README.md).
-- `mobile/` 의 Expo 앱(매크로 딸깍을 휴대폰 앱으로 쓰는 버전)은 보류 중이라 화면에서 꺼 두었어요.
-
 ## 요구 사항
 
 - Node.js 20 이상
@@ -73,10 +64,9 @@ zip 은 `GET /api/extension` 이 `extension/` 폴더로 그때그때 만들어�
 
 ```bash
 npm run test:e2e
-npm run test:agent    # 휴대폰 도우미: 가짜 휴대폰으로 녹화 → 재생 → 예약, 로컬 서버 보안 (몇 초)
 ```
 
-`test:e2e` 는 확장을 띄운 헤드리스 Chromium 과 가짜 필라테스 예약 사이트로 녹화 → 저장 → 실행 → 실패 보고 → 예약 실행 → 내보낸 스크립트 실행까지 확인해요 (약 2분). 이어서 휴대폰 앱 매크로도 웹 화면 → 도우미 → 가짜 휴대폰으로 녹화 → 저장 → 실행 → 예약까지 확인해요. 테스트 데이터는 임시 폴더에 저장돼서 `data/` 를 건드리지 않아요.
+확장을 띄운 헤드리스 Chromium 과 가짜 필라테스 예약 사이트로 녹화 → 저장 → 실행 → 실패 보고 → 예약 실행 → 내보낸 스크립트 실행까지 확인해요 (약 2분). 테스트 데이터는 임시 폴더에 저장돼서 `data/` 를 건드리지 않아요.
 
 Playwright 는 `package.json` 의존성에 없어요. 테스트는 미리 설치된 `playwright` 를 씁니다. 내 PC에서 돌릴 때는 먼저 `npm install --no-save playwright && npx playwright install chromium` 을 해 주세요.
 
