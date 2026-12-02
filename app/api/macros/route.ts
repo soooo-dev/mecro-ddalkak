@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { createMacro, listMacros } from "@/lib/macro/store";
-import { errorResponse, json, options } from "@/lib/macro/http";
+import { errorResponse, json } from "@/lib/macro/http";
 
 export async function GET() {
   await connection();
@@ -16,4 +16,3 @@ export async function POST(request: Request) {
   }
 }
 
-export const OPTIONS = options;

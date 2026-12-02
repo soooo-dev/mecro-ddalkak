@@ -1,5 +1,5 @@
 import { recordRun } from "@/lib/macro/store";
-import { errorResponse, json, options } from "@/lib/macro/http";
+import { errorResponse, json } from "@/lib/macro/http";
 
 // 확장 프로그램이 실행 시작/결과를 보고하는 곳
 export async function POST(request: Request, ctx: RouteContext<"/api/macros/[id]/runs">) {
@@ -13,4 +13,3 @@ export async function POST(request: Request, ctx: RouteContext<"/api/macros/[id]
   }
 }
 
-export const OPTIONS = options;

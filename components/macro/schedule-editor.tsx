@@ -20,11 +20,12 @@ export function ScheduleEditor({
   onSave,
 }: {
   initial?: MacroSchedule;
-  /** 저장 콜백. 엔진 연결 시 PUT /api/macros/[id] 로 바꾸면 됩니다. */
-  onSave?: (s: MacroSchedule) => void;
+  /** 저장 콜백. 성공하면 true 를 돌려주세요. 실패하면 편집 중인 값과 저장 버튼이 그대로 남아요. */
+  onSave: (s: MacroSchedule) => Promise<boolean>;
 }) {
   const [s, setS] = useState<MacroSchedule>(initial ?? DEFAULT);
   const [saved, setSaved] = useState<MacroSchedule>(initial ?? DEFAULT);
+  const [saving, setSaving] = useState(false);
   const dirty = JSON.stringify(s) !== JSON.stringify(saved);
 
   const update = (patch: Partial<MacroSchedule>) => setS((prev) => ({ ...prev, ...patch }));
@@ -102,12 +103,14 @@ export function ScheduleEditor({
           </Button>
           <Button
             size="sm"
-            onClick={() => {
-              setSaved(s);
-              onSave?.(s);
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              if (await onSave(s)) setSaved(s);
+              setSaving(false);
             }}
           >
-            저장
+            {saving ? "저장 중…" : "저장"}
           </Button>
         </div>
       )}

@@ -28,35 +28,53 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
     Object.fromEntries(macro.variables.map((v) => [v.name, v.defaultValue])),
   );
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const status = running ? "running" : displayStatus(macro);
   const missingSecret = macro.variables.some((v) => v.secret && !vars[v.name]);
   const extReady = ext.state === "ready";
 
-  async function saveSchedule(schedule: MacroSchedule) {
+  /** 저장에 성공하면 true. 실패하면 편집 중인 값을 그대로 두고 오류를 보여 줘요. */
+  async function saveSchedule(schedule: MacroSchedule): Promise<boolean> {
     setNotice(null);
+    let updated: Macro;
     try {
-      const updated = await macrosApi.update(macro.id, { schedule });
-      setMacro(updated);
-      if (!extReady) {
-        setNotice({ tone: "ok", text: "저장했어요. 확장 프로그램이 있는 크롬에서 이 페이지를 열면 예약이 걸려요." });
-        return;
-      }
+      updated = await macrosApi.update(macro.id, { schedule });
+    } catch (e) {
+      setNotice({ tone: "error", text: (e as Error).message });
+      return false;
+    }
+    setMacro(updated);
+    if (!extReady) {
+      setNotice({ tone: "ok", text: "저장했어요. 확장 프로그램이 있는 크롬에서 이 페이지를 열면 예약이 걸려요." });
+      return true;
+    }
+    try {
       // 이 매크로의 변수 값(비밀번호 포함)은 확장에만 넘기고 서버에는 저장하지 않아요.
+      // 빈 값은 확장에서 무시해서, 비밀번호를 다시 넣지 않아도 전에 넣은 값이 유지돼요.
       const items = scheduledItems(await macrosApi.list()).map((it) =>
         it.macro.id === macro.id ? { ...it, variables: vars } : it,
       );
       const res = await extension.syncSchedules(items);
       const mine = res.scheduled.find((x) => x.macroId === macro.id);
-      setNotice({ tone: "ok", text: mine ? `다음 실행: ${formatDateTime(mine.nextRunAt)}` : "예약 실행을 껐어요." });
+      if (mine) setNotice({ tone: "ok", text: `다음 실행: ${formatDateTime(mine.nextRunAt)}` });
+      else if (schedule.enabled) setNotice({ tone: "error", text: "저장했지만 실행할 시각이 이미 지났어요. 날짜와 시간을 확인해 주세요." });
+      else setNotice({ tone: "ok", text: "예약 실행을 껐어요." });
     } catch (e) {
-      setNotice({ tone: "error", text: (e as Error).message });
+      setNotice({ tone: "error", text: `저장했지만 확장 프로그램에 예약을 걸지 못했어요: ${(e as Error).message}` });
     }
+    return true;
   }
 
   async function remove() {
     if (!window.confirm(`'${macro.name}' 매크로를 삭제할까요?`)) return;
-    await macrosApi.remove(macro.id);
-    if (extReady) extension.syncSchedules(scheduledItems(await macrosApi.list())).catch(() => {});
+    setDeleteError(null);
+    try {
+      await macrosApi.remove(macro.id);
+    } catch (e) {
+      setDeleteError(`삭제하지 못했어요: ${(e as Error).message}`);
+      return;
+    }
+    if (extReady) extension.syncSchedules(scheduledItems(await macrosApi.list().catch(() => []))).catch(() => {});
     router.push("/macros");
     router.refresh();
   }
@@ -84,7 +102,7 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
-          <ExportButton macro={macro} onExport={(m) => (window.location.href = macrosApi.scriptUrl(m.id))} />
+          <ExportButton href={macrosApi.scriptUrl(macro.id)} />
           <Button onClick={() => start(vars)} disabled={running || !extReady || missingSecret}>
             <IconPlay size={14} />
             {running ? "실행 중…" : "지금 실행"}
@@ -148,6 +166,7 @@ export function MacroDetail({ macro: initialMacro }: { macro: Macro }) {
             <p className="px-5 pb-5 text-xs text-muted">예약 시각에 크롬이 켜져 있어야 실행돼요.</p>
           </Card>
           <div className="text-right">
+            {deleteError && <p className="mb-2 text-sm text-danger">{deleteError}</p>}
             <Button variant="danger" size="sm" onClick={remove}>
               매크로 삭제
             </Button>

@@ -10,9 +10,9 @@ import { Field, Input } from "@/components/ui/input";
 import { IconCheck, IconDownload, IconRecord, IconStop } from "@/components/icons";
 import { StepIcon } from "@/components/macro/step-icon";
 import { useRecorder } from "./use-recorder";
+import { StepEditor } from "./step-editor";
 
 const EXTENSION_DOWNLOAD = "/api/extension";
-import { StepEditor } from "./step-editor";
 
 type Phase = "setup" | "recording" | "review" | "saved";
 /** 화면에 보이는 단계. install/checking 은 확장 상태에서 저절로 정해져요. */

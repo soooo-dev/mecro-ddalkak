@@ -66,6 +66,8 @@ try {
   await appPage.getByPlaceholder(/https:\/\//).fill(site.url + "/");
   const [rec] = await Promise.all([ctx.waitForEvent("page"), appPage.getByRole("button", { name: "녹화 시작" }).click()]);
   await rec.waitForLoadState();
+  // 사용자처럼 '녹화 중' 표시가 뜬 뒤에 누릅니다.
+  await rec.locator("#__ddalkak_overlay").waitFor();
   await rec.getByRole("link", { name: "수업 예약" }).click();
   await rec.waitForURL(/classes/);
   await rec.locator("#__ddalkak_overlay").waitFor();
