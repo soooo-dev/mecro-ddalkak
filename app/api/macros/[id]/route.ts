@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { deleteMacro, getMacro, updateMacro } from "@/lib/macro/store";
-import { errorResponse, json, options } from "@/lib/macro/http";
+import { errorResponse, json } from "@/lib/macro/http";
 
 export async function GET(_req: Request, ctx: RouteContext<"/api/macros/[id]">) {
   await connection();
@@ -28,4 +28,3 @@ export async function DELETE(_req: Request, ctx: RouteContext<"/api/macros/[id]"
   return json({ ok: true });
 }
 
-export const OPTIONS = options;

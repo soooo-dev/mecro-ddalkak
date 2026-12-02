@@ -24,6 +24,39 @@ function withRecLock(fn) {
 }
 
 // ---------------- 웹앱 연결 (bridge) ----------------
+// 명령을 따를 웹앱 주소. 웹앱에서 받은 zip 에는 그 주소가 app-origin.json 에 들어 있어요.
+// 비어 있으면(저장소 폴더를 바로 불러온 개발용) 내 PC 의 localhost / 127.0.0.1 만 믿습니다.
+let allowedOriginsCache;
+async function allowedOrigins() {
+  if (!allowedOriginsCache) {
+    try {
+      const res = await fetch(chrome.runtime.getURL("app-origin.json"));
+      const list = (await res.json()).origins;
+      allowedOriginsCache = Array.isArray(list) ? list.filter((o) => typeof o === "string") : [];
+    } catch {
+      allowedOriginsCache = [];
+    }
+  }
+  return allowedOriginsCache;
+}
+
+async function isAppOrigin(origin) {
+  if (!origin) return false;
+  const list = await allowedOrigins();
+  if (list.length) return list.includes(origin);
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+}
+
+/** 메시지를 보낸 탭의 실제 주소 (페이지가 꾸며 낼 수 없는 값) */
+function senderOrigin(sender) {
+  if (sender.origin) return sender.origin;
+  try {
+    return new URL(sender.url).origin;
+  } catch {
+    return null;
+  }
+}
+
 async function broadcast(event) {
   const tabs = (await session.get("bridgeTabs")) || [];
   for (const id of tabs) {
@@ -51,6 +84,7 @@ async function reportToApp(macroId, run) {
   try {
     await fetch(`${origin}/api/macros/${encodeURIComponent(macroId)}/runs`, {
       method: "POST",
+      credentials: "include", // 웹앱에 비밀번호가 걸려 있으면 로그인 쿠키로 보냅니다.
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(run),
     });
@@ -73,6 +107,8 @@ async function startRecording({ url, appTabId }) {
     steps: [{ id: rid("st"), type: "navigate", label: `${new URL(url).host} 열기`, value: url }],
   };
   await session.set("recording", rec);
+  // 새 탭의 레코더가 상태 저장보다 먼저 물어봤다면 꺼진 채로 남으니, 저장한 뒤 한 번 더 켜 줍니다.
+  chrome.tabs.sendMessage(tab.id, { type: "REC_ACTIVATE", count: rec.steps.length }).catch(() => {});
   await local.del("pendingRecording");
   chrome.action.setBadgeText({ text: "REC" });
   chrome.action.setBadgeBackgroundColor({ color: "#ef4444" });
@@ -179,6 +215,7 @@ async function runMacro(macro, variables = {}, trigger = "manual") {
 
   const total = macro.steps.length;
   const progress = (extra) => broadcast({ type: "RUN_PROGRESS", macroId: macro.id, runId: run.id, total, trigger, ...extra });
+  await markActiveRun(macro.id, run);
   await reportToApp(macro.id, run);
   await progress({ status: "running", stepIndex: -1 });
 
@@ -231,6 +268,7 @@ async function runMacro(macro, variables = {}, trigger = "manual") {
     });
   } finally {
     running.delete(macro.id);
+    await markActiveRun(macro.id, null);
   }
   await progress({ status: run.status, stepIndex: run.failedStep ?? total, message: run.message });
   await reportToApp(macro.id, run);
@@ -238,6 +276,30 @@ async function runMacro(macro, variables = {}, trigger = "manual") {
   history.unshift({ macroId: macro.id, name: macro.name, trigger, ...run });
   await local.set("runHistory", history.slice(0, 50));
   return run;
+}
+
+// 실행 중에 크롬이 꺼지면 웹앱에 '실행 중'으로 계속 남으니, 다음에 크롬이 켜질 때 중단으로 알립니다.
+// 매크로마다 키를 따로 써서, 여러 매크로가 동시에 돌아도 서로 덮어쓰지 않아요.
+const ACTIVE_RUN = "activeRun:";
+async function markActiveRun(macroId, run) {
+  if (run) await local.set(ACTIVE_RUN + macroId, run);
+  else await local.del(ACTIVE_RUN + macroId);
+}
+
+async function reportInterruptedRuns() {
+  const all = await chrome.storage.local.get(null);
+  const keys = Object.keys(all).filter((k) => k.startsWith(ACTIVE_RUN));
+  await chrome.storage.local.remove(keys);
+  for (const key of keys) {
+    const macroId = key.slice(ACTIVE_RUN.length);
+    const run = all[key];
+    await reportToApp(macroId, {
+      ...run,
+      status: "failed",
+      finishedAt: new Date().toISOString(),
+      message: "크롬이 닫혀서 실행이 중간에 멈췄어요.",
+    });
+  }
 }
 
 // ---------------- 예약 실행 ----------------
@@ -267,8 +329,10 @@ async function syncSchedules(items) {
   const map = {};
   for (const it of items || []) {
     if (!it || !it.macro || !it.macro.id) continue;
-    // 변수 값을 안 보냈으면 이전에 저장한 값(비밀번호 등)을 유지합니다.
-    map[it.macro.id] = { macro: it.macro, variables: it.variables || prev[it.macro.id]?.variables || {} };
+    // 빈 값으로는 덮어쓰지 않습니다. 비밀번호를 다시 넣지 않고 예약 시간만 바꿔도 저장된 비밀번호가 남아요.
+    const variables = { ...(prev[it.macro.id]?.variables || {}) };
+    for (const [k, v] of Object.entries(it.variables || {})) if (typeof v === "string" && v !== "") variables[k] = v;
+    map[it.macro.id] = { macro: it.macro, variables };
   }
   await local.set("scheduled", map);
   await rescheduleAll();
@@ -315,7 +379,10 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   await rescheduleAll();
 });
 
-chrome.runtime.onStartup.addListener(rescheduleAll);
+chrome.runtime.onStartup.addListener(async () => {
+  await reportInterruptedRuns();
+  await rescheduleAll();
+});
 chrome.runtime.onInstalled.addListener(async () => {
   await rescheduleAll();
   await injectIntoOpenTabs();
@@ -340,11 +407,14 @@ async function injectIntoOpenTabs() {
 // ---------------- 메시지 처리 ----------------
 async function handleBridge(req, sender) {
   const tabId = sender.tab && sender.tab.id;
+  const origin = senderOrigin(sender);
+  // 등록된 웹앱 주소가 아니면 어떤 명령도 따르지 않습니다 (아무 사이트나 매크로를 돌리지 못하게).
+  if (!(await isAppOrigin(origin))) throw new Error("이 페이지는 매크로 딸깍 웹앱으로 등록되지 않았어요.");
   const payload = req.payload || {};
   switch (req.type) {
     case "HELLO":
     case "PING":
-      await registerBridgeTab(tabId, req.origin);
+      await registerBridgeTab(tabId, origin);
       return {
         version: chrome.runtime.getManifest().version,
         recording: Boolean(await session.get("recording")),
@@ -413,4 +483,4 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // 테스트에서 쓰려고 노출 (서비스워커 전역)
-self.__ddalkak = { nextRunAt, runMacro, startRecording, finishRecording };
+self.__ddalkak = { nextRunAt, runMacro, startRecording, finishRecording, syncSchedules, reportInterruptedRuns };

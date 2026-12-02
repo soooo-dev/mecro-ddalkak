@@ -1,14 +1,9 @@
 import { ValidationError } from "./validate";
 
-/** 크롬 확장(다른 origin)에서도 API를 부를 수 있게 CORS 헤더를 붙입니다. */
-export const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-};
-
+// CORS 헤더는 일부러 붙이지 않아요. 다른 사이트의 스크립트가 매크로를 읽지 못하게 하려는 것이고,
+// 크롬 확장은 host_permissions 덕분에 CORS 없이도 API 를 부를 수 있어요. (쓰기 요청의 출처 검사는 proxy.ts)
 export function json(data: unknown, init: ResponseInit = {}): Response {
-  return Response.json(data, { ...init, headers: { ...CORS_HEADERS, ...(init.headers ?? {}) } });
+  return Response.json(data, init);
 }
 
 export function errorResponse(err: unknown): Response {
@@ -16,8 +11,4 @@ export function errorResponse(err: unknown): Response {
   if (err instanceof SyntaxError) return json({ error: "JSON 형식이 올바르지 않아요." }, { status: 400 });
   console.error(err);
   return json({ error: "서버 오류가 발생했어요." }, { status: 500 });
-}
-
-export function options(): Response {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
